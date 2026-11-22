@@ -32,7 +32,7 @@ elliptic-envelope-demo (Wurzel: robuste Ellipse)
 | Schwelle | ⚠️ LOF-Schwelle 1.1 / 1.2 / 1.3 / 1.5 / 2.0 / 2.5: F1 0.52 / 0.69 / 0.82 / **0.94 / 0.96** / 0.85 (Fehlalarmrate 20.5 % bis 0.0 %, Recall 1.00 bis 0.75): der Wert hat eine Bedeutung, das Fenster ist trotzdem eng. Ein falsch angenommener Anteil (½× / 2×) senkt F1 bei allen Detektoren gleich (0.97 → 0.67) |
 | k nahe n | ❌ Bei 100 Touren: verstreute Anomalien AUC 1.00 bis k = 90, bei **k = 99 = n − 1: 0.00** (alle Touren haben dieselben Nachbarn, die Reihenfolge kehrt sich um); dichte Gruppe von 20 Touren: 0.99–1.00 für k = 30–70, 0.38 bei k = 90. Die App bietet deshalb höchstens k = n / 2 an |
 | Einheiten | ⚠️ LOF ist **nicht skaleninvariant**: auf Rohdaten AUC 0.87, F1 0.68 statt 1.00 und 0.94 – die Kennzahlen müssen standardisiert werden (der Isolation Forest ist skaleninvariant) |
-| Rechenzeit | ✅ LOF ist hier **schneller** als der Wald: 0.0004 / 0.0035 / 0.015 s gegen 0.06 / 0.13 / 0.14 s bei 100 / 300 / 600 Touren (rechnerabhängig; O(n²) vektorisiert, n ≤ 600) |
+| Rechenzeit | ✅ LOF ist hier **schneller** als der Isolation Forest: 0.0004 / 0.0035 / 0.015 s gegen 0.06 / 0.13 / 0.14 s bei 100 / 300 / 600 Touren (rechnerabhängig; O(n²) vektorisiert, n ≤ 600) |
 
 ## Was die Demo zeigt
 
@@ -60,7 +60,7 @@ Regler: Touren (20–600), Merkmale (2–30), Rauschmerkmale (0–40), Betriebsa
 
 ## Modell und Verfahren
 
-- **Szenario** (`lof_scenario.py`): wortgleich aus den Vorgängern (zwei versteckte Faktoren, 12 Kennzahlen der PCA-Demo, Betriebsarten, Krümmung, Anomalien verstreut / dichte Gruppe / in der Lücke mit exaktem Anteil, Zusatzmerkmale bis p = 30, Rauschmerkmale); die Drehung des Extended-IF-Stücks entfällt (LOF ist rotationsinvariant).
+- **Szenario** (`lof_scenario.py`): wortgleich aus den Vorgängern (zwei latente Faktoren, 12 Merkmale der PCA-Demo, Betriebsarten, Krümmung, Anomalien verstreut / dichte Gruppe / in der Lücke mit exaktem Anteil, Zusatzmerkmale bis p = 30, Rauschmerkmale); die Drehung des Extended-IF-Stücks entfällt (LOF ist rotationsinvariant).
 - **LOF** (`lof_algorithm.py`, numpy von Grund auf): euklidische Abstände über die Gram-Matrix, genau k Nachbarn (bei Abstandsgleichheit entscheidet der Index, wie in scikit-learn), k-Distanz, Erreichbarkeitsdistanz reach(a, b) = max(kdist(b), d(a, b)), lrd(a) = 1 / Mittel(reach), LOF(a) = Mittel(lrd der Nachbarn) / lrd(a);
   ein kleines ε im Nenner fängt Duplikate ab; LOF neuer Punkte für die Score-Karten. Auf **standardisierten** Kennzahlen. **Schwelle:** Standard LOF > 1.5 (Faustregel) oder der **angenommene Anteil** (die größten Werte, für alle vier Detektoren).
 - **Isolation Forest** (`lof_isolation_forest.py`) und **Wurzel** (`lof_ee_algorithm.py`: χ² ohne scipy, klassisch, FastMCD): wortgleich aus den Vorgängern.
@@ -70,7 +70,7 @@ Regler: Touren (20–600), Merkmale (2–30), Rauschmerkmale (0–40), Betriebsa
 
 - **Vorab-Vermutungen, die nicht (ganz) stimmten:** (1) "LOF trennt dichte Gruppen und die Lücke deutlich besser" – nur mit **passendem k**, und das passende k setzt Wissen über die Gruppengröße voraus; mit dem Standard-k 20 ist LOF bei einer Gruppe von 30 Touren **schlechter als Raten** (0.35). (2) "LOF gewinnt auf gebogenem Normalbereich" – die Rangfolge ist für alle gleich (AUC 1.00),
   an der Schwelle verliert LOF (F1 0.74, Fehlalarmrate 7.8 %). (3) "Rauschmerkmale schaden LOF stärker als dem Isolation Forest" – für die **Rangfolge** nicht (AUC 0.99 bei beiden), für die **Schwelle** ja (Recall 0.00 gegen 0.39). (4) "O(n²) macht LOF spürbar langsamer" – bei n ≤ 600 ist er vektorisiert
-  **schneller** als der Wald (0.015 gegen 0.14 s). Nicht vorhergesehen: (5) **viele verstreute Anomalien** (AUC 0.64 bei 45 %, Isolation Forest 1.00), (6) **k = n − 1** kehrt die Rangfolge um (AUC 0.00), (7) der LOF der Normalen ist zwar überall ≈ 1 (kalibriert), das nutzbare Schwellenfenster (1.5–2.0) aber eng.
+  **schneller** als der Isolation Forest (0.015 gegen 0.14 s). Nicht vorhergesehen: (5) **viele verstreute Anomalien** (AUC 0.64 bei 45 %, Isolation Forest 1.00), (6) **k = n − 1** kehrt die Rangfolge um (AUC 0.00), (7) der LOF der Normalen ist zwar überall ≈ 1 (kalibriert), das nutzbare Schwellenfenster (1.5–2.0) aber eng.
 - **Ein Sweep-Artefakt, das auffiel:** beim Sweep über die Tourenzahl gab k = 20 bei 20 Touren AUC 0.11 – k = n − 1 (bei k = 20 auf 19 begrenzt) ist der degenerierte Fall, kein Messwert für LOF. Der Sweep begrenzt k jetzt auf n / 2, der Regler ebenfalls.
 - **Der Vergleich der Geister-Regionen** (Score-Anisotropie wie im Vorgänger) ist bewusst nur eine **Karte**: LOF-Werte (1 und größer) und Isolation-Forest-Scores (0 bis 1) haben verschiedene Einheiten, ein Zahlenvergleich wäre irreführend. Die Karte zeigt runde Höhenlinien beim LOF, Bänder entlang der Achsen beim Isolation Forest.
 - **Das passende k ist Vorwissen:** die Demo kennt die Gruppengröße (die Tabelle "Masking" nutzt k = 1.5 × Gruppengröße als Referenz), ein Anwender nicht. Ensembles über mehrere k sind ein möglicher Ausweg (nicht gebaut).

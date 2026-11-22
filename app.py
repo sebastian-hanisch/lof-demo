@@ -147,7 +147,7 @@ Damit setzt er genau an den Schwächen an, die in den Vorgängern gemessen wurde
 with st.expander("💬 In einfachen Worten"):
     st.markdown(
         """
-Stellen Sie sich Lieferrouten als Punkte auf einem Blatt vor. Die meisten Touren ähneln sich und liegen dicht beieinander, ein paar Sonderfahrten liegen abseits. Der **Local Outlier Factor** fragt für jede Tour: Ist es in ihrer Umgebung dünner besetzt als bei ihren nächsten Nachbarn? Dazu vergleicht er die Dichte um die Tour mit der Dichte um jeden ihrer Nachbarn. Ein Wert um eins heißt: genauso dicht wie die Nachbarn. Je höher der Wert, desto auffälliger die Tour. Die Demo zeigt, wo das gut gelingt und wo nicht. Die Zahl der Nachbarn muss zur Größe einer Gruppe von Sonderfahrten passen, und bei vielen unwichtigen Kennzahlen versagt die feste Grenze. Die Daten sind künstlich erzeugt.
+Stellen Sie sich Lieferrouten als Punkte auf einem Blatt vor. Die meisten Touren ähneln sich und liegen dicht beieinander, ein paar Sonderfahrten (Anomalien) liegen abseits. Der **Local Outlier Factor** fragt für jede Tour: Ist es in ihrer Umgebung dünner besetzt als bei ihren nächsten Nachbarn? Dazu vergleicht er die Dichte um die Tour mit der Dichte um jeden ihrer Nachbarn. Ein Wert um eins heißt: genauso dicht wie die Nachbarn. Je höher der Wert, desto auffälliger die Tour. Die Demo zeigt, wo das gut gelingt und wo nicht. Die Zahl der Nachbarn muss zur Größe einer Gruppe von Sonderfahrten passen, und bei vielen unwichtigen Kennzahlen versagt die feste Grenze (Schwelle). Die Daten sind künstlich erzeugt.
 
 [Ausführlich und verständlich erklärt, mit Fachteil](https://sebastianhanisch.net/lof-erklaert.html)
         """
@@ -195,7 +195,7 @@ with st.sidebar:
     )
     p_features = st.slider(
         "Merkmale", *bounds("p_slider"), key="p_slider",
-        help="Anzahl der Kennzahlen je Tour (ab 13 zusätzliche Mischungen der versteckten Faktoren). F1 bei 2 / 5 / 8 / 12 / 20 / 30 Merkmalen: LOF 0.82 / 0.90 / 0.92 / 0.94 / 0.95 / 0.94, Isolation Forest 0.92 / 0.92 / 0.94 / 0.96 / 0.96 / 0.95; "
+        help="Anzahl der Merkmale je Tour (ab 13 zusätzliche Mischungen der latenten Faktoren). F1 bei 2 / 5 / 8 / 12 / 20 / 30 Merkmalen: LOF 0.82 / 0.90 / 0.92 / 0.94 / 0.95 / 0.94, Isolation Forest 0.92 / 0.92 / 0.94 / 0.96 / 0.96 / 0.95; "
              "die AUC ist bei beiden 1.00.",
     )
     n_noise = st.slider(
@@ -610,18 +610,18 @@ with st.expander("📐 Mathematische Formulierung"):
     # erklaerseite:lesehilfe:start (erzeugt von tools/set_demo_explainer.py (Website-Repo) aus tools/content/explainers/lof-erklaert.json, nicht von Hand ändern)
     st.markdown(
         r"""
-**Lesehilfe.** Gegeben sind Touren mit standardisierten Kennzahlen und eine Zahl $k$ von Nachbarn. Gesucht ist der Wert $\text{LOF}_k(a)$ jeder Tour $a$: die mittlere lokale Dichte ihrer Nachbarn geteilt durch ihre eigene.
+**Lesehilfe.** Gegeben sind Touren mit standardisierten Merkmalen und eine Zahl $k$ von Nachbarn. Gesucht ist der Wert $\text{LOF}_k(a)$ jeder Tour $a$: die mittlere lokale Dichte ihrer Nachbarn geteilt durch ihre eigene.
 
 | Symbol | Bedeutung |
 |---|---|
 | $k$ | Zahl der Nachbarn, die verglichen werden |
 | $N_k(a)$ | die $k$ nächsten Touren zur Tour $a$ |
-| $d(a, b)$ | Abstand zweier Touren (euklidisch, über die standardisierten Kennzahlen) |
-| $\text{kdist}(a)$ | Abstand der Tour $a$ zu ihrem $k$-ten Nachbarn |
-| $\text{reach}_k(a, b)$ | Erreichbarkeitsabstand von $a$ zu $b$: mindestens die $k$-Distanz von $b$ |
-| $\text{lrd}_k(a)$ | lokale Erreichbarkeitsdichte: Kehrwert des mittleren Erreichbarkeitsabstands |
+| $d(a, b)$ | Abstand zweier Touren (euklidisch, über die standardisierten Merkmale) |
+| $\text{kdist}(a)$ | $k$-Distanz: Abstand der Tour $a$ zu ihrem $k$-ten Nachbarn |
+| $\text{reach}_k(a, b)$ | Erreichbarkeitsdistanz von $a$ zu $b$: mindestens die $k$-Distanz von $b$ |
+| $\text{lrd}_k(a)$ | lokale Erreichbarkeitsdichte: Kehrwert der mittleren Erreichbarkeitsdistanz |
 | $\text{LOF}_k(a)$ | Local Outlier Factor: nahe 1 so dicht wie die Nachbarn, darüber dünner besetzt |
-| $z_j$ | standardisierte Kennzahl $j$ (Mittel 0, Streuung 1) |
+| $z_j$ | standardisiertes Merkmal $j$ (Mittel 0, Standardabweichung 1) |
 
 [Schritt für Schritt erklärt, mit Herleitung und Literatur](https://sebastianhanisch.net/lof-erklaert.html#fachleute)
         """
