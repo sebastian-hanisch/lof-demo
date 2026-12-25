@@ -54,12 +54,12 @@ DEFAULT_PSI = 256                                       # Unterstichprobe je Bau
 DEFAULT_CUTOFF_IF = 0.5                                 # nominelle Score-Schwelle des Isolation Forest
 
 # --- LOF ------------------------------------------------------------------------------------------------------------------
-DEFAULT_K = 20                                          # Nachbarn (Standard in der Literatur/sklearn)
+DEFAULT_K = 20                                          # Nachbarn (Voreinstellung in scikit-learn)
 K_MIN, K_MAX = 3, 100
 THRESHOLD_KINDS = ("standard", "share")
 THRESHOLD_LABELS = {"standard": "Standard (LOF-Schwelle bzw. Score 0.5 bzw. χ²-Quantil)", "share": "erwarteter Anteil (für alle vier)"}
 DEFAULT_THRESHOLD_KIND = "standard"
-DEFAULT_CUTOFF = 1.5                                    # LOF-Schwelle (Faustregel; zu messen)
+DEFAULT_CUTOFF = 1.5                                    # LOF-Schwelle (gewählt; Voreinstellung 'auto' in scikit-learn)
 CUTOFF_MIN, CUTOFF_MAX = 1.0, 3.0
 DEFAULT_SHARE = 10                                      # angenommener Anteil der Anomalien [%] (= der wahre im Standardfall)
 SHARE_MIN, SHARE_MAX = 1, 45

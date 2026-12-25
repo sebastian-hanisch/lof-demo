@@ -166,7 +166,7 @@ with st.expander("So funktioniert der Local Outlier Factor", expanded=True):
 2. **Erreichbarkeit.** $\\text{reach}(a, b) = \\max(\\text{kdist}(b), d(a, b))$: liegt $a$ mitten im Umfeld von $b$, zählt die k-Distanz von $b$ - das glättet Zufallsschwankungen.
 3. **Lokale Dichte.** $\\text{lrd}(a) = 1 / \\text{Mittel}(\\text{reach}(a, b))$ über die Nachbarn $b$ - je kürzer die Wege zu den Nachbarn, desto dichter.
 4. **LOF.** $\\text{LOF}(a) = \\text{Mittel}(\\text{lrd}(b)) / \\text{lrd}(a)$: das Verhältnis der Dichte der Nachbarn zur eigenen. Normale Touren liegen bei ≈ 1, eine Tour in dünnerer Umgebung darüber.
-5. **Schwelle.** Anders als der Isolation-Forest-Score hat LOF eine Bedeutung: 1 = so dicht wie die Nachbarn. Die Faustregel hier ist **LOF > 1.5**; alternativ ein **erwarteter Anteil** (die größten Werte).
+5. **Schwelle.** Anders als der Isolation-Forest-Score hat LOF eine Bedeutung: 1 = so dicht wie die Nachbarn. Die Demo verwendet als Grenze **LOF > 1.5** (auch die Voreinstellung `'auto'` von scikit-learn; Breunig u. a. geben keine allgemeine Grenze an); alternativ ein **erwarteter Anteil** (die größten Werte).
 
 Was **nicht** vorausgesetzt wird: eine Verteilungsform, ein Normalbereich, Kovarianz. Was LOF **braucht**: ein $k$ (größer als jede Anomaliegruppe, kleiner als die Betriebsarten), standardisierte Merkmale und wenige irrelevante Merkmale.
         """
@@ -399,7 +399,7 @@ m4.metric("F1 (LOF)", f"{ls['f1']:.2f}", delta=f"Isolation Forest {ifs['f1']:.2f
 _t = vd
 if code == "lof_wins":
     if _t["kind"] == "gap":
-        st.success(f"✅ LOF findet, was die anderen nicht finden: AUC {_t['lof_auc']:.2f} gegen {_t['iforest_auc']:.2f} (Isolation Forest), {_t['robust_auc']:.2f} (robust), {_t['classical_auc']:.2f} (klassisch) - die Anomalien in der Lücke sind für LOF "
+        st.success(f"✅ LOF ordnet die Lücken-Touren besser ein als die anderen: AUC {_t['lof_auc']:.2f} gegen {_t['iforest_auc']:.2f} (Isolation Forest), {_t['robust_auc']:.2f} (robust), {_t['classical_auc']:.2f} (klassisch) - die Anomalien in der Lücke sind für LOF "
                    f"dünner besetzt als die Betriebsarten ringsum. An der Schwelle: F1 {_t['lof_f1']:.2f} (mit bekanntem Anteil {_t['oracle_lof']:.2f}) - die Lücken-Touren liegen im Rang weit oben, aber nicht ganz oben.")
     elif _t["lof_auc"] - _t["best_other_auc"] >= 0.05:
         st.success(f"✅ LOF ist besser: AUC {_t['lof_auc']:.2f} gegen {_t['best_other_auc']:.2f} beim besten anderen Detektor; F1 {_t['lof_f1']:.2f} (Recall {_pct(_t['lof_recall'])}) gegen {_t['iforest_f1']:.2f} (Isolation Forest).")
@@ -563,7 +563,7 @@ if st.session_state.get("threshold_on"):
     c2.plotly_chart(build_wrong_share(tt["wrong_share"]), width="stretch", key="wrong_share_chart")
     st.table({"Tourenzahl": [r["n"] for r in tt["normal_scores"]], "mittlerer LOF der normalen Touren (Median)": [f"{r['median']:.3f}" for r in tt["normal_scores"]]})
     st.caption("Links: der LOF der Normalen liegt bei 1.01-1.03 - für 20 bis 600 Touren (Tabelle; k = 20, bei n = 20 nur k = 10) - deshalb hat die Schwelle eine Bedeutung. Das Fenster ist trotzdem eng: F1 0.52 / 0.69 / 0.82 / 0.94 / 0.96 / 0.85 bei 1.1 / 1.2 / 1.3 / 1.5 / 2.0 / 2.5 "
-               "(Fehlalarmrate 20.5 % bei 1.1, Recall 0.75 bei 2.5). Rechts: ein falsch angenommener Anteil kostet alle vier Detektoren gleich viel, denn dann entscheidet nur die Rangfolge (0.97 → 0.67 bei LOF).")
+               "(Fehlalarmrate 20.5 % bei 1.1, Recall 0.75 bei 2.5). Rechts: ein falsch angenommener Anteil senkt F1 bei allen vier Detektoren (LOF und Isolation Forest 0.97 → 0.67, robust 0.90 → 0.67 / 0.66, klassisch 0.69 → 0.56 / 0.58).")
 
 st.markdown("---")
 
@@ -631,6 +631,8 @@ with st.expander("📐 Mathematische Formulierung"):
         r"""
 **k-Nachbarschaft.** Für eine Menge $X$ von $n$ Punkten und $a \in X$: $N_k(a)$ = die $k$ nächsten Punkte (euklidisch, ohne $a$; bei Abstandsgleichheit entscheidet die Reihenfolge der Indizes, wie in scikit-learn), $\text{kdist}(a) = \max_{b \in N_k(a)} d(a, b)$.
 
+**Zwei Vereinfachungen gegenüber Breunig u. a. (2000).** Dort gehören zur Nachbarschaft alle Punkte bis zur $k$-Distanz, bei gleichen Abständen also mehr als $k$, und Duplikate werden ausgeschlossen. Die Demo nimmt genau $k$ Nachbarn und fängt Duplikate mit $\varepsilon$ ab.
+
 **Erreichbarkeit und Dichte.** $\text{reach}_k(a, b) = \max\{\text{kdist}(b),\, d(a, b)\}$, $\ \text{lrd}_k(a) = \Big(\tfrac{1}{k}\sum_{b \in N_k(a)} \text{reach}_k(a, b)\Big)^{-1}$ (mit einem kleinen $\varepsilon$ im Nenner gegen Duplikate).
 
 **LOF.** $\text{LOF}_k(a) = \dfrac{\tfrac{1}{k}\sum_{b \in N_k(a)} \text{lrd}_k(b)}{\text{lrd}_k(a)}$. Ein Punkt in einer Umgebung von gleichmäßiger Dichte hat LOF $\approx 1$, ein Punkt in dünnerer Umgebung als seine Nachbarn LOF $> 1$.
@@ -639,7 +641,7 @@ with st.expander("📐 Mathematische Formulierung"):
 
 **Neue Punkte** (Score-Karten): der LOF eines Punkts $q$ gegen die Trainingsmenge mit $N_k(q)$ und $\text{reach}_k(q, b) = \max\{\text{kdist}(b), d(q, b)\}$ (wie `novelty=True` in scikit-learn).
 
-**Schwelle und Vergleich.** Standard: $\text{LOF} > 1{,}5$ (Faustregel), Isolation Forest $s > 0{,}5$, $\chi^2$-Quantil bei klassisch und robust; alternativ die $\lceil \alpha n \rceil$ größten Werte bei angenommenem Anteil $\alpha$. Kennzahlen: AUC (Rangsumme, Bindungen halb), mittlere Präzision, Precision, Recall, F1, Fehlalarmrate.
+**Schwelle und Vergleich.** Standard: $\text{LOF} > 1{,}5$ (gewählte Grenze, keine allgemeine Regel), Isolation Forest $s > 0{,}5$, $\chi^2$-Quantil bei klassisch und robust; alternativ die $\lceil \alpha n \rceil$ größten Werte bei angenommenem Anteil $\alpha$. Kennzahlen: AUC (Rangsumme, Bindungen halb), mittlere Präzision, Precision, Recall, F1, Fehlalarmrate.
 
 **Grenzen.** (1) $k$ muss größer als jede Anomaliegruppe und kleiner als $n$ minus Gruppe sein. (2) Viele verstreute Anomalien werden einander Nachbarn. (3) Viele irrelevante Merkmale ziehen die Abstände zusammen (Dimensionsfluch). (4) Nicht skaleninvariant, nicht deutbar auf gebogenen Flächen.
 
